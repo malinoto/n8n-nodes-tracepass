@@ -421,6 +421,19 @@ export const passportOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Set Field Not Applicable',
+				value: 'setFieldNotApplicable',
+				action: 'Mark a passport field not applicable',
+				description:
+					'Record that a field was considered and does not apply to this product, with a reason (10 to 500 characters), or remove that mark. The value becomes null; the mark is reviewed like a value, counts as done once approved, and shows as "Not applicable" on the public passport without the reason. Refused (400 not_applicable_required_field) on a field required for the product and on identifiers. One v1 write.',
+				routing: {
+					request: {
+						method: 'PATCH',
+						url: '=/api/v1/passports/{{$parameter["passportId"]}}/fields/{{$parameter["fieldKey"]}}',
+					},
+				},
+			},
+			{
 				name: 'Set Party',
 				value: 'setParty',
 				action: 'Set a party on a passport',
@@ -523,6 +536,7 @@ export const passportFields: INodeProperties[] = [
 					'getConditionFlags',
 					'setConditionFlags',
 					'updateField',
+					'setFieldNotApplicable',
 					'suspend',
 					'archive',
 					'getQr',
@@ -1330,7 +1344,40 @@ export const passportFields: INodeProperties[] = [
 		placeholder: 'e.g. batteryCapacity',
 		description: 'The template field key to update',
 		displayOptions: {
-			show: { resource: ['passport'], operation: ['updateField', 'updateFieldBySerial'] },
+			show: {
+				resource: ['passport'],
+				operation: ['updateField', 'updateFieldBySerial', 'setFieldNotApplicable'],
+			},
+		},
+	},
+	{
+		displayName: 'Not Applicable',
+		name: 'notApplicable',
+		type: 'boolean',
+		default: true,
+		description:
+			'Whether to mark the field as not applicable to this product. Turn off to remove the mark and leave the field empty.',
+		displayOptions: {
+			show: { resource: ['passport'], operation: ['setFieldNotApplicable'] },
+		},
+		routing: {
+			send: { type: 'body', property: 'notApplicable' },
+		},
+	},
+	{
+		displayName: 'Reason',
+		name: 'notApplicableReason',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. The product contains no battery.',
+		description:
+			'Why the field does not apply to this product, 10 to 500 characters. Stored with the field and never published.',
+		displayOptions: {
+			show: { resource: ['passport'], operation: ['setFieldNotApplicable'], notApplicable: [true] },
+		},
+		routing: {
+			send: { type: 'body', property: 'reason' },
 		},
 	},
 	{
