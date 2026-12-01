@@ -125,6 +125,15 @@ fight it for prettier text; ship what `npm run lint` accepts. The lint pass also
 covers most verified-node guideline checks (declarative, no runtime deps, naming) —
 a new *action* on an existing resource doesn't risk the verified badge.
 
+**Dependabot alerts here are lockfile-only, and `overrides` is refused.** The package
+declares no dependencies, so nothing in an alert ships to users. GitHub still labels
+the `n8n-workflow` peer's tree "runtime". The fix that works is updating the n8n tooling
+(`@n8n/node-cli`, `n8n-workflow`; both `"*"`) with `npm update`. What is pinned inside
+n8n's own packages (zod 3 in `n8n-workflow`, the AI SDK's `qs`/`stream-json`/`uuid`) stays
+until n8n moves. Two dead ends: an `overrides` field fails `npm run lint`
+(`@n8n/community-nodes/no-overrides-field`), and forcing zod 4 breaks `n8n-workflow`
+(`z.string().ip is not a function`).
+
 ## Node structure (declarative — no hand-written `execute()`)
 
 - `nodes/TracePass/TracePass.node.ts` — node definition. `requestDefaults.baseURL`
