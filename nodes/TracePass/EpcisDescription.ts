@@ -23,7 +23,8 @@ export const epcisOperations: INodeProperties[] = [
 				name: 'Capture',
 				value: 'capture',
 				action: 'Capture EPCIS events',
-				description: 'Submit EPCIS 2.0 events to the capture interface. Requires the EPCIS add-on.',
+				description:
+					'Submit EPCIS 2.0 events to the capture interface. One invalid event stores none of them; events whose eventID is already stored are listed in skippedDuplicates. Requires the EPCIS add-on.',
 				routing: {
 					request: {
 						method: 'POST',
@@ -195,6 +196,14 @@ export const epcisFields: INodeProperties[] = [
 				default: '',
 				description: 'Match events that reference this EPC',
 				routing: { send: { type: 'query', property: 'MATCH_epc' } },
+			},
+			{
+				displayName: 'Event ID (EQ_eventID)',
+				name: 'EQ_eventID',
+				type: 'string',
+				default: '',
+				description: 'Match events with this eventID; separate several with |',
+				routing: { send: { type: 'query', property: 'EQ_eventID' } },
 			},
 			{
 				displayName: 'Event Time From (GE_eventTime)',
