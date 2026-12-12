@@ -1217,3 +1217,50 @@ describe('TracePass access grants — routes, body and the token warning', () =>
 		expect(resource.options.map((o) => o.value)).toContain('accessGrant');
 	});
 });
+
+describe('EPCIS capture error behaviour', () => {
+	const props = new TracePass().description.properties;
+	const field = props.find((p) => p.name === 'errorBehaviour');
+	const PLATFORM_CAPTURE_REQUEST = join(
+		HERE,
+		'..',
+		'..',
+		'tracepass-platform',
+		'src',
+		'lib',
+		'epcis',
+		'capture-request.ts',
+	);
+
+	it('is a Capture field sent as the GS1-Capture-Error-Behaviour header', () => {
+		expect(field, 'errorBehaviour property').toBeDefined();
+		expect(field.displayOptions.show).toEqual({ resource: ['epcis'], operation: ['capture'] });
+		expect(field.routing.request.headers).toEqual({
+			'GS1-Capture-Error-Behaviour': '={{$value}}',
+		});
+	});
+
+	it("defaults to rollback, the standard's and the API's default", () => {
+		expect(field.default).toBe('rollback');
+	});
+
+	it.skipIf(!existsSync(PLATFORM_CAPTURE_REQUEST))(
+		'offers exactly the values the platform accepts',
+		() => {
+			const source = readFileSync(PLATFORM_CAPTURE_REQUEST, 'utf8');
+			const match = /export type CaptureErrorBehaviourHeader = ([^;]+);/.exec(source);
+			expect(match, 'CaptureErrorBehaviourHeader in the platform').not.toBeNull();
+			const accepted = [...match[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]).sort();
+			expect(field.options.map((o) => o.value).sort()).toEqual(accepted);
+		},
+	);
+
+	it('no EPCIS operation claims a paid add-on or a plan floor (every plan has EPCIS)', () => {
+		const ops = props.find(
+			(p) => p.name === 'operation' && p.displayOptions?.show?.resource?.includes('epcis'),
+		);
+		for (const o of ops.options) {
+			expect(o.description, o.value).not.toMatch(/add-on|Starter and up/i);
+		}
+	});
+});

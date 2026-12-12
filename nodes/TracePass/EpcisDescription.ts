@@ -5,10 +5,10 @@ import { jsonParameterAsBody } from './JsonInput';
 /**
  * EPCIS Event resource — operations + fields.
  *
- * GS1 EPCIS 2.0 supply-chain events. Export is included on Starter
- * plans and up; Capture and Query require the paid EPCIS add-on —
- * the TracePass API returns a clear 403 if the add-on is absent,
- * which n8n surfaces as the node's error output.
+ * GS1 EPCIS 2.0 supply-chain events, on every plan (Free included;
+ * captured events count against the plan's monthly event allowance).
+ * The API answers 403 only where an account's EPCIS access is switched
+ * off, which n8n surfaces as the node's error output.
  */
 
 /** Send the Events (JSON) input as the whole capture body: a document, an event or an array. */
@@ -29,7 +29,7 @@ export const epcisOperations: INodeProperties[] = [
 				value: 'capture',
 				action: 'Capture EPCIS events',
 				description:
-					'Submit EPCIS 2.0 events to the capture interface. One invalid event stores none of them; events whose eventID is already stored are listed in skippedDuplicates. Requires the EPCIS add-on.',
+					'Submit EPCIS 2.0 events to the capture interface. By default one invalid event stores none of them (Error Behaviour: Proceed stores the valid ones); events whose eventID is already stored are listed in skippedDuplicates.',
 				routing: {
 					request: {
 						method: 'POST',
@@ -41,8 +41,7 @@ export const epcisOperations: INodeProperties[] = [
 				name: 'Export',
 				value: 'export',
 				action: 'Export EPCIS events for a passport',
-				description:
-					"Retrieve a passport's supply-chain events as an EPCIS 2.0 document. Included on Starter and up.",
+				description: "Retrieve a passport's supply-chain events as an EPCIS 2.0 document",
 				routing: {
 					request: {
 						method: 'GET',
@@ -55,7 +54,7 @@ export const epcisOperations: INodeProperties[] = [
 				value: 'exportBySerial',
 				action: 'Export EPCIS events for a passport by serial',
 				description:
-					"Retrieve a passport's EPCIS 2.0 events, addressed by its serial number. Included on Starter and up. If the serial is not unique in your account (serials are unique per GTIN) the API returns 409 — set the GTIN field to disambiguate.",
+					"Retrieve a passport's EPCIS 2.0 events, addressed by its serial number. If the serial is not unique in your account (serials are unique per GTIN) the API returns 409 — set the GTIN field to disambiguate.",
 				routing: {
 					request: {
 						method: 'GET',
@@ -79,7 +78,7 @@ export const epcisOperations: INodeProperties[] = [
 				name: 'Query',
 				value: 'query',
 				action: 'Query the EPCIS event store',
-				description: 'Query captured EPCIS events. Requires the EPCIS add-on.',
+				description: 'Query captured EPCIS events',
 				routing: {
 					request: {
 						method: 'GET',
@@ -170,6 +169,34 @@ export const epcisFields: INodeProperties[] = [
 	// The standard EPCIS query grammar is large; these are the common
 	// filters, each mapped directly to a query-string parameter. The
 	// API forwards them verbatim to the EPCIS query node.
+	{
+		displayName: 'Error Behaviour',
+		name: 'errorBehaviour',
+		type: 'options',
+		default: 'rollback',
+		description:
+			'What happens when some events in the document are invalid (sent as the GS1-Capture-Error-Behaviour header)',
+		options: [
+			{
+				name: 'Rollback',
+				value: 'rollback',
+				description: 'One invalid event stores none of them',
+			},
+			{
+				name: 'Proceed',
+				value: 'proceed',
+				description: 'Store the valid events and report each invalid one',
+			},
+		],
+		displayOptions: {
+			show: { resource: ['epcis'], operation: ['capture'] },
+		},
+		routing: {
+			request: {
+				headers: { 'GS1-Capture-Error-Behaviour': '={{$value}}' },
+			},
+		},
+	},
 	{
 		displayName: 'Query Filters',
 		name: 'queryFilters',
