@@ -1,4 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { jsonParameterAsBody, PARSED_JSON } from './JsonInput';
 
 /**
  * Passport resource — operations + fields.
@@ -892,7 +893,7 @@ export const passportFields: INodeProperties[] = [
 				default: '={ "scheme": "gln", "gln": "" }',
 				description:
 					'Structured facility identifier per EN 18219: scheme iso6523, gln, did or doi. The gln variant also accepts an extension (a GS1 SGLN sub-location code). Never fills the GLN field.',
-				routing: { send: { type: 'body', property: 'facilityIdentifier' } },
+				routing: { send: { type: 'body', property: 'facilityIdentifier', value: PARSED_JSON } },
 			},
 			{
 				displayName: 'GLN',
@@ -922,7 +923,7 @@ export const passportFields: INodeProperties[] = [
 				default: '={ "scheme": "iso6523", "icd": "0199", "value": "" }',
 				description:
 					'Structured operator identifier per EN 18219: scheme iso6523, gln, did or doi. An LEI is iso6523 with icd 0199 and is checked against the GLEIF register. Scheme gln also fills the GLN field, and the two must match if both are set.',
-				routing: { send: { type: 'body', property: 'operatorIdentifier' } },
+				routing: { send: { type: 'body', property: 'operatorIdentifier', value: PARSED_JSON } },
 			},
 			{
 				displayName: 'Postal Address',
@@ -1314,7 +1315,7 @@ export const passportFields: INodeProperties[] = [
 				default: '={ "predecessors": [ { "internalPassportId": "", "trigger": "repurposing" } ] }',
 				description:
 					'Battery passports only. A repurposed, remanufactured or reused battery needs a new passport linked to the original(s) (Battery Regulation Art. 77(7)). Each predecessor needs internalPassportId (one of your passports) or identifier (its resolvable URI), plus trigger: preparation_for_reuse, preparation_for_repurposing, repurposing or remanufacturing. With no original passport (placed on the market before 18 Feb 2027), send an empty list and noPredecessorReason. batteryStatus is derived from the triggers.',
-				routing: { send: { type: 'body', property: 'lineage' } },
+				routing: { send: { type: 'body', property: 'lineage', value: PARSED_JSON } },
 			},
 		],
 	},
@@ -1331,7 +1332,7 @@ export const passportFields: INodeProperties[] = [
 			show: { resource: ['passport'], operation: ['createBatch'] },
 		},
 		routing: {
-			send: { type: 'body', property: 'passports' },
+			send: { type: 'body', property: 'passports', value: PARSED_JSON },
 		},
 	},
 	// ---- Update Field ----------------------------------------------
@@ -1437,9 +1438,9 @@ export const passportFields: INodeProperties[] = [
 			},
 		},
 		routing: {
-			// No `property` → n8n spread-merges the parsed JSON into the root request body,
-			// which is the correct shape for PATCH /condition-flags (Record<flagKey, boolean|null>).
-			send: { type: 'body' },
+			// The flags object IS the request body (Record<flagKey, boolean|null>). A `send`
+			// without `property` sends nothing at all, so the body is set in preSend.
+			send: { preSend: [jsonParameterAsBody('conditionFlagsBody')] },
 		},
 	},
 	// ---- Battery measurements (living record) ------------------------
@@ -1459,7 +1460,7 @@ export const passportFields: INodeProperties[] = [
 			},
 		},
 		routing: {
-			send: { type: 'body', property: 'measurements' },
+			send: { type: 'body', property: 'measurements', value: PARSED_JSON },
 		},
 	},
 	{

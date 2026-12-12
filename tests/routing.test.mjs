@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { PARSED_JSON } from '../nodes/TracePass/JsonInput';
 import { TracePass } from '../nodes/TracePass/TracePass.node';
 
 /**
@@ -396,10 +397,12 @@ describe('TracePass passport — condition flags operations', () => {
 		expect(f.displayOptions?.show?.operation).not.toContain('getConditionFlagsBySerial');
 	});
 
-	it('conditionFlagsBody sends to the request body', () => {
+	it('conditionFlagsBody becomes the whole request body', () => {
+		// A `send` without `property` sends nothing; the body is set in preSend.
 		const f = props.find((p) => p.name === 'conditionFlagsBody');
 		expect(f, 'conditionFlagsBody field missing').toBeTruthy();
-		expect(f.routing?.send?.type).toBe('body');
+		expect(f.routing?.send?.property).toBeUndefined();
+		expect(f.routing?.send?.preSend).toHaveLength(1);
 	});
 });
 
@@ -444,7 +447,7 @@ describe('TracePass passport Create — battery lineage (Art. 77(7))', () => {
 		const l = (opts?.options ?? []).find((o) => o.name === 'lineage');
 		expect(l, 'lineage option missing').toBeTruthy();
 		expect(l.type).toBe('json');
-		expect(l.routing?.send).toEqual({ type: 'body', property: 'lineage' });
+		expect(l.routing?.send).toEqual({ type: 'body', property: 'lineage', value: PARSED_JSON });
 	});
 });
 
@@ -467,7 +470,11 @@ describe('TracePass passport — battery measurements (living record)', () => {
 
 	it('sends the measurements array as the body property', () => {
 		const body = props.find((p) => p.name === 'measurementsBody');
-		expect(body.routing.send).toEqual({ type: 'body', property: 'measurements' });
+		expect(body.routing.send).toEqual({
+			type: 'body',
+			property: 'measurements',
+			value: PARSED_JSON,
+		});
 		expect(body.displayOptions.show.operation).toEqual([
 			'captureMeasurements',
 			'captureMeasurementsBySerial',

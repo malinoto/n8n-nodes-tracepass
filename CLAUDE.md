@@ -142,6 +142,15 @@ until n8n moves. Two dead ends: an `overrides` field fails `npm run lint`
 - `nodes/TracePass/{Passport,Product,Epcis,Template,Scope}Description.ts` — per-resource
   operations + fields. Each operation's `routing.request` maps to one v1 endpoint;
   each field's `routing.send` maps to a body/query property.
+- **A `json` parameter reaches routing as the text the user typed, and a `send`
+  without `property` sends nothing** (n8n-core's `routing-node.js`). So a JSON field
+  sent under a key needs `value: PARSED_JSON`, and one that IS the body needs
+  `preSend: [jsonParameterAsBody('<name>')]` (both in `JsonInput.ts`). Without them
+  the API got strings (400) or an empty body, and seven operations never worked from
+  n8n. `tests/json-parameters.test.mjs` fails a `json` parameter sent any other way.
+  A routing test only checks the config; to see the bytes n8n really sends, run the
+  node in the `n8nio/n8n` image (`N8N_CUSTOM_EXTENSIONS` pointing at `package.json` +
+  `dist/`, node type `CUSTOM.tracePass`) against an echo server.
 - `credentials/TracePassApi.credentials.ts` — API key (`tp_…`) + base URL.
   Sent as `Authorization: Bearer {{apiKey}}`. Shown when the node's
   **Authentication** selector is **Access Token** (the default).

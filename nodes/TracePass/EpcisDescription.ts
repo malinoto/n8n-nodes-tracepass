@@ -1,5 +1,7 @@
 import type { INodeProperties } from 'n8n-workflow';
 
+import { jsonParameterAsBody } from './JsonInput';
+
 /**
  * EPCIS Event resource — operations + fields.
  *
@@ -8,6 +10,9 @@ import type { INodeProperties } from 'n8n-workflow';
  * the TracePass API returns a clear 403 if the add-on is absent,
  * which n8n surfaces as the node's error output.
  */
+
+/** Send the Events (JSON) input as the whole capture body: a document, an event or an array. */
+export const sendEventsAsBody = jsonParameterAsBody('events');
 
 export const epcisOperations: INodeProperties[] = [
 	{
@@ -155,7 +160,10 @@ export const epcisFields: INodeProperties[] = [
 			show: { resource: ['epcis'], operation: ['capture'] },
 		},
 		routing: {
-			send: { type: 'body', property: 'epcisBody' },
+			// The input IS the request body. `send.property` would nest it under a key,
+			// and n8n hands a JSON parameter over as a string, so the API received
+			// `{ "epcisBody": "<text>" }` and found no events in any shape.
+			send: { preSend: [sendEventsAsBody] },
 		},
 	},
 	// ---- Query parameters ------------------------------------------

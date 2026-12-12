@@ -1,4 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { PARSED_JSON } from './JsonInput';
 
 /**
  * Product resource — operations + fields.
@@ -137,7 +138,7 @@ export const productFields: INodeProperties[] = [
 			show: { resource: ['product'], operation: ['createBatch'] },
 		},
 		routing: {
-			send: { type: 'body', property: 'products' },
+			send: { type: 'body', property: 'products', value: PARSED_JSON },
 		},
 	},
 
