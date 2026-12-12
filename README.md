@@ -208,17 +208,19 @@ optional **GTIN (Disambiguator)** field to resolve the passport exactly.
 ### EPCIS Event
 
 - **Export** / **Export by Serial** — export a passport's events as a
-  GS1 EPCIS 2.0 document, by ID or by serial (included on Starter plans
-  and up; the by-serial form takes the same optional GTIN disambiguator)
-- **Capture** — submit EPCIS 2.0 events (requires the EPCIS add-on). One
-  invalid event stores none of the document's events and the job is
-  `failed` (the node cannot send the `GS1-Capture-Error-Behaviour`
-  header). An event whose `eventID` is already stored is not stored again
-  and is listed in `skippedDuplicates`. Event IDs TracePass issues are
-  `urn:uuid:`.
+  GS1 EPCIS 2.0 document, by ID or by serial (the by-serial form takes
+  the same optional GTIN disambiguator)
+- **Capture** — submit EPCIS 2.0 events. **Error Behaviour** is sent as the
+  `GS1-Capture-Error-Behaviour` header: **Rollback** (the default) stores
+  none of the document's events when one is invalid, and the job is
+  `failed`; **Proceed** stores the valid events and reports each invalid
+  one in the job's errors. An event whose `eventID` is already stored is
+  not stored again and is listed in `skippedDuplicates`. Event IDs
+  TracePass issues are `urn:uuid:`. Captured events count against the
+  plan's monthly event allowance.
 - **Get Capture Job** — poll an async capture job
 - **Query** — query the EPCIS event store with the standard EPCIS
-  query filters, including Event ID (`EQ_eventID`) (requires the EPCIS add-on)
+  query filters, including Event ID (`EQ_eventID`)
 
 ### Scope
 
