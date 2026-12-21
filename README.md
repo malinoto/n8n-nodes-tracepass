@@ -149,6 +149,23 @@ they cannot be created, changed or revoked through the API.
   acceptance result (TracePass's record only, never the Registry; a
   registration made through an EN 18222 registry API is not undone here).
   Paid plans
+- **Prepare Registry Submissions** — take the next battery passports a person
+  approved for registration in the TracePass dashboard, as ready-made EU DPP
+  Registry requests. Your workflow sends each `registryRequest` unchanged under
+  the operator's own Registry service account, with `idempotencyKey` as the
+  `Idempotency-Key` header; TracePass never submits and never receives the key.
+  Returns `{ submissions, leftOut, hasMore }`. _Environment_ is the test
+  Registry by default; production answers 409 `registry_environment_not_open`
+  until the Registry accepts it. One write per passport, paid plans
+- **Report Registry Submission** — report what the Registry answered:
+  _Submitted_ with the _Task ID_, then _Registered_ (the registration ID of
+  every passport) or _Failed_ (the error codes). The operator's statement —
+  TracePass does not verify it with the Registry. Paid plans
+- **Get Registry Submissions** — the submissions with no result yet. Finish
+  these first: the same request with the same key returns the original task,
+  so nothing is registered twice. To run all of this without building a
+  workflow, use the ready-made
+  [registration tool](https://github.com/malinoto/tracepass-dpp-registry-tool)
 - **Place on Market** — register a published battery passport through an
   EN 18222 registry API under your account's own registry access. The EU DPP
   Registry does not accept this path — for it, use _Get Registry Address_ or

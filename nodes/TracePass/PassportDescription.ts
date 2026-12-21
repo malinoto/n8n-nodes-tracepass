@@ -292,6 +292,19 @@ export const passportOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Get Registry Submissions',
+				value: 'getRegistrySubmissions',
+				action: 'Get open registry submissions',
+				description:
+					'List the EU DPP Registry submissions prepared for the operator that have no result yet, oldest first (at most 100). Finish these before preparing new ones: send the same registryRequest with the same idempotencyKey, and the Registry answers with the original task instead of registering twice. Returns { submissions }. Costs no write.',
+				routing: {
+					request: {
+						method: 'GET',
+						url: '/api/v1/registry/submissions',
+					},
+				},
+			},
+			{
 				name: 'Get Snapshot',
 				value: 'getSnapshot',
 				action: 'Get a passport snapshot',
@@ -357,6 +370,19 @@ export const passportOperations: INodeProperties[] = [
 				},
 			},
 			{
+				name: 'Prepare Registry Submissions',
+				value: 'prepareRegistrySubmissions',
+				action: 'Prepare registry submissions for approved passports',
+				description:
+					'Take the next battery passports a person approved for registration in the TracePass dashboard, as ready-made EU DPP Registry requests. The economic operator sends each one from this workflow under its own Registry service account; TracePass never submits and never receives the key. Send registryRequest unchanged, with idempotencyKey as the Idempotency-Key header, then run Report Registry Submission. Returns { submissions, leftOut, hasMore }; run it again while hasMore is true. Production answers 409 registry_environment_not_open until the Registry accepts it. Counts one write per passport. Paid plans only.',
+				routing: {
+					request: {
+						method: 'POST',
+						url: '/api/v1/registry/submissions',
+					},
+				},
+			},
+			{
 				name: 'Record Registry Result',
 				value: 'recordRegistryResult',
 				action: 'Record a registry result for a passport',
@@ -392,6 +418,19 @@ export const passportOperations: INodeProperties[] = [
 					request: {
 						method: 'DELETE',
 						url: '=/api/v1/passports/{{$parameter["passportId"]}}/parties/{{$parameter["partyRole"]}}',
+					},
+				},
+			},
+			{
+				name: 'Report Registry Submission',
+				value: 'reportRegistrySubmission',
+				action: 'Report the registry answer to a submission',
+				description:
+					"Report what the EU DPP Registry answered to a prepared submission, twice per submission: Submitted with the task number as soon as the Registry accepts the request, then Registered or Failed when it has decided. Report only what the Registry returned: TracePass records it as the operator's statement and does not verify it. A production registration marks the passport placed on the market and locks its operator parties. Returns the submission with its new state. Costs no write. Paid plans only.",
+				routing: {
+					request: {
+						method: 'POST',
+						url: '=/api/v1/registry/submissions/{{$parameter["submissionId"]}}/result',
 					},
 				},
 			},
@@ -697,6 +736,192 @@ export const passportFields: INodeProperties[] = [
 		},
 		routing: {
 			send: { type: 'body', property: 'errorCode', value: '={{ $value || undefined }}' },
+		},
+	},
+	// ---- EU DPP Registry (the operator's own service account) ------
+	{
+		displayName: 'Environment',
+		name: 'registrySubmissionsEnvironment',
+		type: 'options',
+		required: true,
+		default: 'acceptance',
+		description: 'Which EU DPP Registry to list the open submissions of',
+		options: [
+			{ name: 'Acceptance (Test)', value: 'acceptance' },
+			{ name: 'Production', value: 'production' },
+		],
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['getRegistrySubmissions'],
+			},
+		},
+		routing: {
+			send: { type: 'query', property: 'environment' },
+		},
+	},
+	{
+		displayName: 'Environment',
+		name: 'registryPrepareEnvironment',
+		type: 'options',
+		required: true,
+		default: 'acceptance',
+		description:
+			'Which EU DPP Registry to prepare for. Passports are approved separately for each. Acceptance is for testing and has no legal effect.',
+		options: [
+			{ name: 'Acceptance (Test)', value: 'acceptance' },
+			{ name: 'Production', value: 'production' },
+		],
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['prepareRegistrySubmissions'],
+			},
+		},
+		routing: {
+			send: { type: 'body', property: 'environment' },
+		},
+	},
+	{
+		displayName: 'Key Expires On',
+		name: 'registryKeyExpiresOn',
+		type: 'dateTime',
+		default: '',
+		description:
+			"Optional. The day the operator's Registry key expires (sent as YYYY-MM-DD). TracePass shows it in the settings and sends a reminder by email before that day.",
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['prepareRegistrySubmissions'],
+			},
+		},
+		routing: {
+			send: {
+				type: 'body',
+				property: 'keyExpiresOn',
+				value: '={{ $value ? String($value).slice(0, 10) : undefined }}',
+			},
+		},
+	},
+	{
+		displayName: 'Submission ID',
+		name: 'submissionId',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. 65a0f1b2c3d4e5f6a7b8c9d0',
+		description:
+			'The ID of the submission, as Prepare Registry Submissions or Get Registry Submissions returned it',
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+			},
+		},
+	},
+	{
+		displayName: 'State',
+		name: 'registrySubmissionState',
+		type: 'options',
+		required: true,
+		default: 'submitted',
+		description: 'What the EU DPP Registry answered',
+		options: [
+			{ name: 'Failed', value: 'failed' },
+			{ name: 'Registered', value: 'registered' },
+			{ name: 'Submitted', value: 'submitted' },
+		],
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+			},
+		},
+		routing: {
+			send: { type: 'body', property: 'state' },
+		},
+	},
+	{
+		displayName: 'Task ID',
+		name: 'registryTaskId',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'The task number the EU DPP Registry returned when it accepted the request',
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+				registrySubmissionState: ['submitted'],
+			},
+		},
+		routing: {
+			send: { type: 'body', property: 'taskId' },
+		},
+	},
+	{
+		displayName: 'Passports',
+		name: 'registryReportedPassports',
+		type: 'json',
+		required: true,
+		default: '[]',
+		description:
+			'One entry for every passport of the submission: { "upi": the address exactly as submitted, "registrationId": the identifier the Registry gave it }',
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+				registrySubmissionState: ['registered'],
+			},
+		},
+		routing: {
+			send: { type: 'body', property: 'passports', value: PARSED_JSON },
+		},
+	},
+	{
+		displayName: 'Refused Passports',
+		name: 'registryRefusedPassports',
+		type: 'json',
+		default: '[]',
+		description:
+			'Optional. The passports the Registry refused, each { "upi": the address exactly as submitted, "errorCodes": [the Registry\'s codes] }. The others go into a new submission.',
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+				registrySubmissionState: ['failed'],
+			},
+		},
+		routing: {
+			send: {
+				type: 'body',
+				property: 'passports',
+				value:
+					'={{ ((v) => (v.length ? v : undefined))(typeof $value === "string" ? JSON.parse($value) : $value) }}',
+			},
+		},
+	},
+	{
+		displayName: 'Error Codes',
+		name: 'registrySubmissionErrorCodes',
+		type: 'string',
+		default: '',
+		description:
+			'Optional. The codes the Registry gave for the submission as a whole, comma-separated.',
+		displayOptions: {
+			show: {
+				resource: ['passport'],
+				operation: ['reportRegistrySubmission'],
+				registrySubmissionState: ['failed'],
+			},
+		},
+		routing: {
+			send: {
+				type: 'body',
+				property: 'errorCodes',
+				value:
+					'={{ $value ? String($value).split(",").map((code) => code.trim()).filter((code) => code) : undefined }}',
+			},
 		},
 	},
 	// ---- Snapshot ID (getSnapshot) ---------------------------------
